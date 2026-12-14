@@ -498,6 +498,12 @@ end
 ---@return boolean killed True if a terminal process was actually stopped.
 function M.kill()
   local logger = require("vibe.logger")
+  -- Providers that own a pane outside Neovim (e.g. a Rex pane) end the process themselves.
+  local p = get_provider()
+  if p.kill then
+    p.kill()
+    return true
+  end
   local bufnr = M.get_active_terminal_bufnr()
   local stopped = false
 
@@ -584,6 +590,25 @@ function M.get_active_terminal_bufnr()
   return get_provider().get_active_bufnr()
 end
 
+---Builds the bytes written to the Vibe prompt: line endings normalized so the
+---ONLY submit byte is the trailing CR, bracketed paste for multi-line text (or
+---when `force_paste`, so `@`-mentions insert the path instead of opening the picker).
+---@param text string
+---@param submit boolean
+---@param force_paste boolean
+---@return string
+function M._payload(text, submit, force_paste)
+  local normalized = (text:gsub("\r\n", "\n"):gsub("\r", "\n"))
+  local payload = normalized
+  if force_paste or string.find(normalized, "\n", 1, true) then
+    payload = "\27[200~" .. normalized .. "\27[201~"
+  end
+  if submit then
+    payload = payload .. "\r"
+  end
+  return payload
+end
+
 ---Sends raw text to the running Vibe terminal's job channel, as if it were
 ---typed at the prompt. By default a trailing carriage return submits the input.
 ---
@@ -616,6 +641,16 @@ function M.send_to_terminal(text, opts)
   local submit = opts.submit ~= false
   local force_paste = opts.paste == true
 
+  -- Providers that own a pane outside Neovim (e.g. Rex) take the same bytes.
+  local p = get_provider()
+  if p.send then
+    local ok = p.send(M._payload(text, submit, force_paste))
+    if not ok then
+      logger.warn("terminal", "Cannot send text: the provider has no running Vibe pane.")
+    end
+    return ok
+  end
+
   local bufnr = M.get_active_terminal_bufnr()
   if not bufnr or not vim.api.nvim_buf_is_valid(bufnr) then
     local provider_name = type(defaults.provider) == "string" and defaults.provider or "custom"
@@ -643,18 +678,7 @@ function M.send_to_terminal(text, opts)
     return false
   end
 
-  -- Normalize line endings so the ONLY submit byte is the trailing CR added below.
-  local normalized = (text:gsub("\r\n", "\n"):gsub("\r", "\n"))
-
-  local payload = normalized
-  if force_paste or string.find(normalized, "\n", 1, true) then
-    -- Bracketed paste so the text arrives as one literal block (and, for
-    -- @-mentions, so Vibe inserts the path instead of opening its picker).
-    payload = "\27[200~" .. normalized .. "\27[201~"
-  end
-  if submit then
-    payload = payload .. "\r"
-  end
+  local payload = M._payload(text, submit, force_paste)
 
   local ok_send, written = pcall(vim.fn.chansend, chan, payload)
   if not ok_send or written == 0 then
@@ -683,6 +707,10 @@ end
 ---retry loop in init.lua to wait for Vibe to finish booting.
 ---@return boolean ready
 function M.is_channel_ready()
+  local p = get_provider()
+  if p.is_ready then
+    return p.is_ready()
+  end
   local bufnr = M.get_active_terminal_bufnr()
   if not bufnr or not vim.api.nvim_buf_is_valid(bufnr) then
     return false
