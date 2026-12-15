@@ -216,7 +216,7 @@ return {
 - `"native"`: a plain Neovim `vsplit` terminal (no dependencies).
 - `"external"`: launch Vibe in a separate terminal app via `provider_opts.external_terminal_cmd` (`"alacritty -e %s"`, or a `function(cmd, env)`). No in-editor pane, so send commands can't write to it.
 - `"none"`: no terminal management at all — you run Vibe yourself (tmux, etc.) and the plugin only provides commands/keymaps. Send commands warn; hook `User VibeSendComplete` to focus your external session.
-- Custom: pass a table implementing `setup`, `open`, `close`, `simple_toggle`, `focus_toggle`, `get_active_bufnr`, `is_available` (see claudecode.nvim's custom provider docs for the shape).
+- Custom: pass a table implementing `setup`, `open`, `close`, `simple_toggle`, `focus_toggle`, `get_active_bufnr`, `is_available` (see claudecode.nvim's custom provider docs for the shape). A provider that owns a pane outside Neovim (e.g. a Rex pane) may also implement the optional `send(payload) -> boolean` (receives the raw bytes, bracketed paste and submit CR included), `kill()` and `is_ready() -> boolean`; when present, `:VibeAdd`/`:VibeSend`, `:VibeQuit` and the send-retry loop use them instead of a Neovim terminal buffer.
 
 ## Troubleshooting
 
