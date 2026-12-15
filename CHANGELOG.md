@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/PetiteEscal/vibe.nvim/compare/v1.1.0...v1.2.0) (2026-12-15)
+
+
+### Features
+
+* **terminal:** optional send/kill/is_ready hooks on custom providers ([#6](https://github.com/PetiteEscal/vibe.nvim/issues/6)) ([8125629](https://github.com/PetiteEscal/vibe.nvim/commit/81256298bbbffb5f595f86ce392e8e67cd99268a))
+
 ## [1.1.0](https://github.com/PetiteEscal/vibe.nvim/compare/v1.0.0...v1.1.0) (2026-08-31)
 
 
