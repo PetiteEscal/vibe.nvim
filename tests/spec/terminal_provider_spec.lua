@@ -41,21 +41,37 @@ describe("vibe.terminal provider hooks", function()
   end)
 
   it("send_to_terminal reports failure when provider.send returns false", function()
-    terminal.setup({ provider = fake_provider({ send = function() return false end }) })
+    terminal.setup({ provider = fake_provider({
+      send = function()
+        return false
+      end,
+    }) })
     assert.is_false(terminal.send_to_terminal("x"))
   end)
 
   it("kill delegates to provider.kill", function()
     local killed = false
-    terminal.setup({ provider = fake_provider({ kill = function() killed = true end }) })
+    terminal.setup({ provider = fake_provider({
+      kill = function()
+        killed = true
+      end,
+    }) })
     assert.is_true(terminal.kill())
     assert.is_true(killed)
   end)
 
   it("is_channel_ready delegates to provider.is_ready", function()
-    terminal.setup({ provider = fake_provider({ is_ready = function() return true end }) })
+    terminal.setup({ provider = fake_provider({
+      is_ready = function()
+        return true
+      end,
+    }) })
     assert.is_true(terminal.is_channel_ready())
-    terminal.setup({ provider = fake_provider({ is_ready = function() return false end }) })
+    terminal.setup({ provider = fake_provider({
+      is_ready = function()
+        return false
+      end,
+    }) })
     assert.is_false(terminal.is_channel_ready())
   end)
 end)
